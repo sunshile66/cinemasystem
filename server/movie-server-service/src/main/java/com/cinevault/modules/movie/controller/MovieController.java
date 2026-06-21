@@ -57,7 +57,7 @@ public class MovieController {
     // ==================== Admin Endpoints ====================
 
     @GetMapping("/admin/movies")
-    @RequirePermission("movie:view")
+    @RequirePermission("movies.read")
     public ApiResponse<PageResponse<Movie>> adminListMovies(
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "20") Integer size,
@@ -69,19 +69,19 @@ public class MovieController {
     }
 
     @PostMapping("/admin/movies")
-    @RequirePermission("movie:create")
+    @RequirePermission("movies.create")
     public ApiResponse<Movie> createMovie(@Valid @RequestBody MovieSaveDTO dto) {
         return ApiResponse.ok("Movie created successfully", movieService.createMovie(dto));
     }
 
     @PutMapping("/admin/movies/{id}")
-    @RequirePermission("movie:update")
+    @RequirePermission("movies.update")
     public ApiResponse<Movie> updateMovie(@PathVariable Long id, @Valid @RequestBody MovieSaveDTO dto) {
         return ApiResponse.ok("Movie updated successfully", movieService.updateMovie(id, dto));
     }
 
     @DeleteMapping("/admin/movies/{id}")
-    @RequirePermission("movie:delete")
+    @RequirePermission("movies.delete")
     public ApiResponse<Void> deleteMovie(@PathVariable Long id) {
         movieService.deleteMovie(id);
         return ApiResponse.ok("Movie deleted successfully");

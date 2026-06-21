@@ -3,7 +3,9 @@ package com.cinevault;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
@@ -79,6 +81,21 @@ public class DatabaseInitializer implements CommandLineRunner {
             } catch (Exception e) {
                 log.warn("{} skipped: {}", file, e.getMessage());
             }
+        }
+
+        // Fix bcrypt passwords for seed users
+        try {
+            BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+            String correctHash = encoder.encode("123456");
+            JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+            int updated = jdbc.update(
+                "UPDATE mv_users SET password_hash = ? WHERE email IN (?, ?, ?)",
+                correctHash,
+                "admin@cinevault.com", "testuser@cinevault.com", "testcinema@cinevault.com"
+            );
+            log.info("Fixed passwords for {} seed users", updated);
+        } catch (Exception e) {
+            log.warn("Password fix skipped: {}", e.getMessage());
         }
     }
 }

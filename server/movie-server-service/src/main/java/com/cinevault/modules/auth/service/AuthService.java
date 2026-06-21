@@ -12,10 +12,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -28,9 +30,30 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final RedisTemplate<String, Object> redisTemplate;
+    private final JdbcTemplate jdbcTemplate;
 
     @Value("${jwt.refresh-expiration:604800000}")
     private long refreshTokenExpiration;
+
+    private List<String> loadPermissions(Long userId) {
+        try {
+            // First verify JdbcTemplate works
+            Long userCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM mv_users WHERE id = ?", Long.class, userId);
+            log.info("loadPermissions: userId={}, userExists={}", userId, userCount);
+
+            List<String> perms = jdbcTemplate.queryForList(
+                "SELECT DISTINCT p.code FROM mv_permissions p " +
+                "JOIN mv_role_permissions rp ON p.id = rp.permission_id " +
+                "WHERE rp.role_id = (SELECT role_id FROM mv_users WHERE id = ?)",
+                String.class, userId);
+            log.info("Loaded {} permissions for user {}", perms.size(), userId);
+            return perms;
+        } catch (Exception e) {
+            log.error("Failed to load permissions: {}", e.getMessage(), e);
+            return Collections.emptyList();
+        }
+    }
 
     @Transactional
     public Map<String, String> login(LoginDTO dto) {
@@ -51,9 +74,8 @@ public class AuthService {
             throw BusinessException.unauthorized("Invalid email or password");
         }
 
-        var permissions = user.getPermissionList() != null
-                ? user.getPermissionList()
-                : Collections.<String>emptyList();
+        var permissions = loadPermissions(user.getId());
+        user.setPermissionList(permissions);
 
         Map<String, String> tokens = jwtTokenProvider.generateTokenPair(
                 user.getId(), user.getEmail(), permissions);
@@ -114,9 +136,8 @@ public class AuthService {
             throw BusinessException.unauthorized("User not found or disabled");
         }
 
-        var permissions = user.getPermissionList() != null
-                ? user.getPermissionList()
-                : Collections.<String>emptyList();
+        var permissions = loadPermissions(user.getId());
+        user.setPermissionList(permissions);
 
         Map<String, String> tokens = jwtTokenProvider.generateTokenPair(
                 user.getId(), user.getEmail(), permissions);

@@ -6,6 +6,7 @@ import com.cinevault.modules.auth.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -28,6 +29,7 @@ import java.util.stream.Collectors;
 public class CustomUserDetailsServiceImpl implements UserDetailsService {
 
     private final UserMapper userMapper;
+    private final JdbcTemplate jdbcTemplate;
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
@@ -44,9 +46,16 @@ public class CustomUserDetailsServiceImpl implements UserDetailsService {
             throw new UsernameNotFoundException("User is disabled: " + email);
         }
 
-        List<String> permissions = user.getPermissionList() != null
-                ? user.getPermissionList()
-                : Collections.emptyList();
+        List<String> permissions;
+        try {
+            permissions = jdbcTemplate.queryForList(
+                "SELECT DISTINCT p.code FROM mv_permissions p " +
+                "JOIN mv_role_permissions rp ON p.id = rp.permission_id " +
+                "JOIN mv_users u ON u.role_id = rp.role_id " +
+                "WHERE u.id = ?", String.class, user.getId());
+        } catch (Exception e) {
+            permissions = Collections.emptyList();
+        }
 
         return org.springframework.security.core.userdetails.User.builder()
                 .username(user.getEmail())

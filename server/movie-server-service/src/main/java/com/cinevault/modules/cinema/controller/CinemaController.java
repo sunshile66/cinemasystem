@@ -49,7 +49,7 @@ public class CinemaController {
     // ==================== Admin Endpoints ====================
 
     @GetMapping("/admin/cinemas")
-    @RequirePermission("cinema:view")
+    @RequirePermission("cinemas.read")
     public ApiResponse<PageResponse<Cinema>> adminListCinemas(
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "20") Integer size,
@@ -62,7 +62,7 @@ public class CinemaController {
     }
 
     @PutMapping("/admin/cinemas/{id}/audit")
-    @RequirePermission("cinema:audit")
+    @RequirePermission("cinemas.audit")
     public ApiResponse<Cinema> auditCinema(@PathVariable Long id, @Valid @RequestBody CinemaAuditDTO dto) {
         Cinema cinema = cinemaService.auditCinema(id, dto);
         return ApiResponse.ok("Cinema audited successfully", cinema);

@@ -25,21 +25,21 @@ public class GenreController {
     }
 
     @PostMapping("/admin/genres")
-    @RequirePermission("genre:create")
+    @RequirePermission("genres.create")
     public ApiResponse<Genre> createGenre(@Valid @RequestBody GenreSaveDTO dto) {
         Genre genre = genreService.createGenre(dto);
         return ApiResponse.ok("Genre created successfully", genre);
     }
 
     @PutMapping("/admin/genres/{id}")
-    @RequirePermission("genre:update")
+    @RequirePermission("genres.update")
     public ApiResponse<Genre> updateGenre(@PathVariable Long id, @Valid @RequestBody GenreSaveDTO dto) {
         Genre genre = genreService.updateGenre(id, dto);
         return ApiResponse.ok("Genre updated successfully", genre);
     }
 
     @DeleteMapping("/admin/genres/{id}")
-    @RequirePermission("genre:delete")
+    @RequirePermission("genres.delete")
     public ApiResponse<Void> deleteGenre(@PathVariable Long id) {
         genreService.deleteGenre(id);
         return ApiResponse.ok("Genre deleted successfully");
