@@ -88,36 +88,13 @@
             </div>
           </div>
           <el-divider margin="12px 0" />
-          <div class="cinema-shows">
-            <div
-              v-for="movie in ((cinema as any).showingMovies || [])"
-              :key="movie.id"
-              class="show-item"
-              @click="$router.push(`/movies/${movie.id}`)"
-            >
-              <span class="show-movie">{{ movie.title }}</span>
-              <div class="show-times">
-                <el-tag
-                  v-for="time in movie.times"
-                  :key="time"
-                  size="small"
-                  effect="plain"
-                  class="time-tag"
-                >
-                  {{ time }}
-                </el-tag>
-              </div>
-              <span class="show-price">
-                <span class="price-symbol">¥</span>
-                {{ movie.minPrice }}
-                <span class="price-label">起</span>
-              </span>
-            </div>
-            <el-empty
-              v-if="!(cinema as any).showingMovies?.length"
-              description="暂无排片信息"
-              :image-size="60"
-            />
+          <div class="cinema-footer">
+            <el-tag v-if="cinema.tags?.[0]" size="small" type="warning" effect="plain">{{ cinema.tags[0] }}</el-tag>
+            <el-tag v-if="cinema.tags?.[1]" size="small" effect="plain">{{ cinema.tags[1] }}</el-tag>
+            <span class="hall-hint" v-if="cinema.hallCount">共{{ cinema.hallCount }}个影厅</span>
+            <el-button size="small" type="primary" text @click="$router.push(`/cinemas/${cinema.id}`)">
+              查看排片 <el-icon><ArrowRight /></el-icon>
+            </el-button>
           </div>
         </el-card>
       </div>
@@ -144,7 +121,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { Search, Location } from '@element-plus/icons-vue'
+import { Search, Location, ArrowRight } from '@element-plus/icons-vue'
 import { cinemaApi, type Cinema } from '@/api/cinema'
 
 const keyword = ref('')

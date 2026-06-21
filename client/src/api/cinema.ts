@@ -48,5 +48,8 @@ export const cinemaApi = {
    */
   getCinemaDetail(id: number | string): Promise<Cinema> {
     return request.get(`/public/cinemas/${id}`)
+  },
+  getCinemaDetail(id: number | string): Promise<Cinema> {
+    return request.get(`/public/cinemas/${id}`)
   }
 }

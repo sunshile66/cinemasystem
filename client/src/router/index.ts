@@ -26,6 +26,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '影院列表' }
   },
   {
+    path: '/cinemas/:id',
+    name: 'cinema-detail',
+    component: () => import('@/views/cinema/Detail.vue'),
+    meta: { title: '影院详情' }
+  },
+  {
     path: '/login',
     name: 'login',
     component: () => import('@/views/auth/Login.vue'),
@@ -50,18 +56,19 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/booking/OrderConfirm.vue'),
     meta: { title: '确认订单', requiresAuth: true }
   },
-  // User routes
+  // User routes (wrapped in Layout with sidebar)
   {
     path: '/user',
     name: 'user',
+    component: () => import('@/views/user/Layout.vue'),
     redirect: '/user/profile',
-    meta: { title: '用户中心' },
+    meta: { title: '用户中心', requiresAuth: true },
     children: [
       {
         path: 'profile',
         name: 'userProfile',
-        component: () => import('@/views/error/404.vue'),
-        meta: { title: '个人资料' }
+        component: () => import('@/views/user/Profile.vue'),
+        meta: { title: '个人信息', requiresAuth: true }
       },
       {
         path: 'orders',
@@ -74,6 +81,24 @@ const routes: RouteRecordRaw[] = [
         name: 'orderDetail',
         component: () => import('@/views/order/Detail.vue'),
         meta: { title: '订单详情', requiresAuth: true }
+      },
+      {
+        path: 'coupons',
+        name: 'userCoupons',
+        component: () => import('@/views/user/Coupons.vue'),
+        meta: { title: '我的优惠券', requiresAuth: true }
+      },
+      {
+        path: 'vip',
+        name: 'userVip',
+        component: () => import('@/views/user/Vip.vue'),
+        meta: { title: 'VIP会员', requiresAuth: true }
+      },
+      {
+        path: 'messages',
+        name: 'userMessages',
+        component: () => import('@/views/user/Messages.vue'),
+        meta: { title: '消息中心', requiresAuth: true }
       }
     ]
   },
