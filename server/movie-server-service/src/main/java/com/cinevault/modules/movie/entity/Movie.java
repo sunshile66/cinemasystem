@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @TableName("mv_movies")
@@ -59,4 +60,25 @@ public class Movie implements Serializable {
     @TableField(exist = false)
     @com.fasterxml.jackson.annotation.JsonProperty("genre")
     private List<String> genreNames;
+
+    @TableField(exist = false)
+    private String director;
+
+    @TableField(exist = false)
+    private List<String> cast;
+
+    @TableField(exist = false)
+    private String language;
+
+    @TableField(exist = false)
+    private String trailerUrl;
+
+    @TableField(exist = false)
+    private List<String> gallery;
+
+    @TableField(exist = false)
+    private String status;
+
+    @TableField(exist = false)
+    private List<Map<String, Object>> screenings;
 }

@@ -33,9 +33,8 @@ public class MovieController {
     }
 
     @GetMapping("/public/movies/{id}")
-    public ApiResponse<Map<String, Object>> getMovieDetail(@PathVariable Long id) {
-        Map<String, Object> data = movieService.buildMovieDetail(id);
-        return ApiResponse.ok(data);
+    public ApiResponse<Movie> getMovieDetail(@PathVariable Long id) {
+        return ApiResponse.ok(movieService.buildMovieDetail(id));
     }
 
     @GetMapping("/public/movies/{id}/cast")

@@ -267,16 +267,54 @@ public class MovieService {
                         .orderByDesc(MovieRating::getCreatedAt));
     }
 
-    public Map<String, Object> buildMovieDetail(Long id) {
+    public Movie buildMovieDetail(Long id) {
         Movie movie = getMovieDetail(id);
         List<Genre> genres = getMovieGenres(id);
-        List<CastCrew> cast = getMovieCast(id);
-        List<MovieMedia> media = getMovieMedia(id);
+        List<CastCrew> castList = getMovieCast(id);
+        List<MovieMedia> mediaList = getMovieMedia(id);
+
+        // Populate transient fields
+        movie.setGenreNames(genres.stream().map(Genre::getName).toList());
+
+        // Director
+        castList.stream().filter(c -> "director".equals(c.getPosition())).findFirst()
+                .ifPresent(d -> movie.setDirector(d.getPersonName()));
+
+        // Cast (actors)
+        movie.setCast(castList.stream()
+                .filter(c -> "actor".equals(c.getPosition()))
+                .limit(6).map(CastCrew::getPersonName).toList());
+
+        // Language from first screening
         List<Screening> screenings = screeningMapper.selectList(
                 new LambdaQueryWrapper<Screening>()
                         .eq(Screening::getMovieId, id)
                         .ge(Screening::getShowDate, LocalDate.now())
                         .orderByAsc(Screening::getShowDate, Screening::getStartTime));
+        if (!screenings.isEmpty()) {
+            movie.setLanguage(screenings.get(0).getLanguageVersion());
+        }
+
+        // Trailer from media
+        mediaList.stream().filter(m -> m.getMediaType() != null && m.getMediaType() == 1).findFirst()
+                .ifPresent(t -> movie.setTrailerUrl(t.getFileUrl()));
+
+        // Gallery from media
+        movie.setGallery(mediaList.stream()
+                .filter(m -> m.getMediaType() != null && m.getMediaType() == 2)
+                .map(MovieMedia::getFileUrl).toList());
+
+        // Status derived from release date
+        if (movie.getReleaseDate() != null) {
+            if (movie.getReleaseDate().isAfter(LocalDate.now())) {
+                movie.setStatus("coming-soon");
+            } else if (movie.getReleaseDate().isBefore(LocalDate.now().minusYears(1))) {
+                movie.setStatus("ENDED");
+            } else {
+                movie.setStatus("now-showing");
+            }
+        }
+
         // Enrich screenings with cinema/hall names
         List<Map<String, Object>> enrichedScreenings = new ArrayList<>();
         for (Screening s : screenings) {
@@ -284,27 +322,20 @@ public class MovieService {
             Cinema cinema = hall != null ? cinemaMapper.selectById(hall.getCinemaId()) : null;
             Map<String, Object> es = new java.util.LinkedHashMap<>();
             es.put("id", s.getId());
-            es.put("movieId", s.getMovieId());
             es.put("hallId", s.getHallId());
-            es.put("showDate", s.getShowDate());
-            es.put("startTime", s.getStartTime());
-            es.put("endTime", s.getEndTime());
+            es.put("showDate", s.getShowDate().toString());
+            es.put("startTime", s.getStartTime().toString());
+            es.put("endTime", s.getEndTime().toString());
             es.put("baseTicketPrice", s.getBaseTicketPrice());
             es.put("languageVersion", s.getLanguageVersion());
             es.put("subtitleType", s.getSubtitleType());
-            es.put("isPresale", s.getIsPresale());
-            es.put("availableSeats", s.getAvailableSeats());
             es.put("hallName", hall != null ? hall.getName() : "未知影厅");
             es.put("cinemaName", cinema != null ? cinema.getDisplayName() : "未知影院");
             es.put("cinemaId", cinema != null ? cinema.getId() : null);
             enrichedScreenings.add(es);
         }
-        return Map.of(
-                "movie", movie,
-                "genres", genres,
-                "cast", cast,
-                "media", media,
-                "screenings", enrichedScreenings
-        );
+        movie.setScreenings(enrichedScreenings);
+
+        return movie;
     }
 }

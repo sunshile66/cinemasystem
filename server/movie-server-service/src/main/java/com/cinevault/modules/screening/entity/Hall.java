@@ -28,8 +28,10 @@ public class Hall implements Serializable {
 
     private Integer colCount;
 
+    @TableField("supports_3d")
     private Integer supports3d;
 
+    @TableField("supports_hfr")
     private Integer supportsHfr;
 
     private String audioSystem;

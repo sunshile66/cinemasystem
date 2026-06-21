@@ -385,11 +385,11 @@
                 >
                   <div class="showtime-time">{{ formatTime(s.startTime) }}</div>
                   <div class="showtime-extra">
-                    <span class="showtime-lang">{{ s.language }}</span>
-                    <span class="showtime-hall">{{ s.hallName }}</span>
+                    <span class="showtime-lang">{{ (s as any).languageVersion || s.language || '' }}</span>
+                    <span class="showtime-hall">{{ s.hallName || (s as any).hallName }}</span>
                   </div>
                   <div class="showtime-price">
-                    <span class="price-symbol">¥</span>{{ s.price }}
+                    <span class="price-symbol">¥</span>{{ (s as any).baseTicketPrice || s.price }}
                   </div>
                   <div v-if="s.status === 'SOLD_OUT'" class="soldout-overlay">售罄</div>
                 </el-tag>
@@ -553,17 +553,18 @@ interface CinemaGroup {
 const groupedScreenings = computed<CinemaGroup[]>(() => {
   const map = new Map<number, CinemaGroup>()
   for (const s of allScreenings.value) {
+    const price = (s as any).baseTicketPrice || (s as any).price || 0
     if (!map.has(s.cinemaId)) {
       map.set(s.cinemaId, {
         cinemaId: s.cinemaId,
-        cinemaName: s.cinemaName || '未知影院',
-        cinemaAddress: s.cinemaAddress || '',
-        minPrice: s.price,
+        cinemaName: (s as any).cinemaName || '未知影院',
+        cinemaAddress: (s as any).cinemaAddress || '',
+        minPrice: price,
         screenings: []
       })
     }
     const group = map.get(s.cinemaId)!
-    if (s.price < group.minPrice) group.minPrice = s.price
+    if (price < group.minPrice) group.minPrice = price
     group.screenings.push(s)
   }
   return Array.from(map.values())
@@ -572,8 +573,13 @@ const groupedScreenings = computed<CinemaGroup[]>(() => {
 // ---- Methods ----
 function formatTime(dateStr: string): string {
   if (!dateStr) return ''
+  // Handle "HH:mm:ss" or "HH:mm" format directly
+  if (/^\d{2}:\d{2}/.test(dateStr)) {
+    return dateStr.substring(0, 5)
+  }
   try {
     const date = new Date(dateStr)
+    if (isNaN(date.getTime())) return dateStr
     return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
   } catch {
     return dateStr
@@ -608,8 +614,14 @@ function generateDateList() {
 async function loadMovie() {
   loading.value = true
   try {
-    movie.value = await movieApi.getMovieDetail(movieId.value)
-    // Load additional data in parallel
+    const data: any = await movieApi.getMovieDetail(movieId.value)
+    movie.value = data
+    // Use screenings from detail response
+    if (data.screenings && data.screenings.length > 0) {
+      allScreenings.value = data.screenings
+    } else {
+      loadScreenings()
+    }
     await Promise.allSettled([
       loadStats(),
       loadCast(),
