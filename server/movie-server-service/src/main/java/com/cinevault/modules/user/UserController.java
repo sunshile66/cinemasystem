@@ -17,12 +17,16 @@ public class UserController {
     private final JdbcTemplate jdbc;
 
     @GetMapping("/vip")
-    public ApiResponse<Map<String, Object>> getVipInfo() {
+    public ApiResponse<?> getVipInfo() {
         Long userId = SecurityUtils.getCurrentUserId();
-        Map<String, Object> vip = jdbc.queryForMap(
-            "SELECT vm.*, vl.tier_name, vl.discount_percent, vl.monthly_free_coupons, vl.points_multiplier " +
-            "FROM mv_user_vip vm JOIN mv_vip_tiers vl ON vm.tier_id = vl.id WHERE vm.user_id = ?", userId);
-        return ApiResponse.ok(vip);
+        try {
+            Map<String, Object> vip = jdbc.queryForMap(
+                "SELECT vm.*, vl.tier_name, vl.discount_percent, vl.monthly_free_coupons, vl.points_multiplier " +
+                "FROM mv_user_vip vm JOIN mv_vip_tiers vl ON vm.tier_id = vl.id WHERE vm.user_id = ?", userId);
+            return ApiResponse.ok(vip);
+        } catch (Exception e) {
+            return ApiResponse.ok(Map.of("hasVip", false, "message", "Not a VIP member yet"));
+        }
     }
 
     @GetMapping("/coupons")
@@ -56,16 +60,22 @@ public class UserController {
     }
 
     @GetMapping("/profile")
-    public ApiResponse<Map<String, Object>> getProfile() {
+    public ApiResponse<?> getProfile() {
         Long userId = SecurityUtils.getCurrentUserId();
-        Map<String, Object> user = jdbc.queryForMap(
-            "SELECT id, nickname, email, phone, avatar_url, gender, account_status, created_at FROM mv_users WHERE id = ?", userId);
-        return ApiResponse.ok(user);
+        if (userId == null) return ApiResponse.unauthorized("Not logged in");
+        try {
+            Map<String, Object> user = jdbc.queryForMap(
+                "SELECT id, nickname, email, phone, avatar_url, gender, account_status, created_at FROM mv_users WHERE id = ?", userId);
+            return ApiResponse.ok(user);
+        } catch (Exception e) {
+            return ApiResponse.fail(500, "Failed to load profile");
+        }
     }
 
     @PutMapping("/profile")
     public ApiResponse<String> updateProfile(@RequestBody Map<String, Object> body) {
         Long userId = SecurityUtils.getCurrentUserId();
+        if (userId == null) return ApiResponse.unauthorized("Not logged in");
         jdbc.update("UPDATE mv_users SET nickname = ?, phone = ? WHERE id = ?",
             body.getOrDefault("nickname", ""), body.getOrDefault("phone", ""), userId);
         return ApiResponse.ok("Profile updated");

@@ -24,25 +24,25 @@ public final class SecurityUtils {
         return SecurityContextHolder.getContext().getAuthentication();
     }
 
-    /** Get current user's id (from token or domain user). */
+    /** Get current user's id (from token via JwtTokenProvider). */
     public static Long getCurrentUserId() {
-        return Optional.ofNullable(getAuthentication())
-                .map(Authentication::getPrincipal)
-                .map(principal -> {
-                    // The principal is the JWT token string after JwtAuthFilter
-                    if (principal instanceof String token) {
-                        return null; // user id is embedded in token, not directly accessible here
-                    }
-                    if (principal instanceof UserDetails ud) {
-                        try {
-                            return Long.parseLong(ud.getUsername());
-                        } catch (NumberFormatException ignored) {
-                            return null;
-                        }
-                    }
-                    return null;
-                })
-                .orElse(null);
+        Authentication auth = getAuthentication();
+        if (auth == null) return null;
+        // Try credentials (the JWT token string)
+        if (auth.getCredentials() instanceof String token) {
+            try {
+                JwtTokenProvider provider = ApplicationContextHolder.getBean(JwtTokenProvider.class);
+                return provider.getUserId(token);
+            } catch (Exception e) {
+                return null;
+            }
+        }
+        // Fallback: try parsing username as ID
+        if (auth.getPrincipal() instanceof UserDetails ud) {
+            try { return Long.parseLong(ud.getUsername()); }
+            catch (NumberFormatException ignored) { return null; }
+        }
+        return null;
     }
 
     /** Get current username from authentication */
@@ -70,7 +70,7 @@ public final class SecurityUtils {
 
     /** Check if the current user holds a specific permission */
     public static boolean hasPermission(String permission) {
-        return getCurrentUserPermissions().contains(permission.toUpperCase());
+        return getCurrentUserPermissions().contains(permission);
     }
 
     /** Check if user is authenticated (not anonymous) */

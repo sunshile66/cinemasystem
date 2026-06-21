@@ -41,25 +41,6 @@ public class AdminController {
         return ApiResponse.ok(PageResponse.of(page, size, total != null ? total : 0, orders));
     }
 
-    @GetMapping("/cinemas")
-    public ApiResponse<PageResponse<Map<String, Object>>> getCinemas(
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        List<Map<String, Object>> cinemas = jdbc.queryForList(
-            "SELECT id, display_name, address_line, contact_phone, audit_status, operation_status, area_code, created_at " +
-            "FROM mv_cinemas WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT ? OFFSET ?", size, (page - 1) * size);
-        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM mv_cinemas WHERE deleted_at IS NULL", Long.class);
-        return ApiResponse.ok(PageResponse.of(page, size, total != null ? total : 0, cinemas));
-    }
-
-    @PutMapping("/cinemas/{id}/audit")
-    public ApiResponse<String> auditCinema(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        int status = body.containsKey("auditStatus") ? ((Number) body.get("auditStatus")).intValue() : 1;
-        String reason = (String) body.getOrDefault("auditNote", "");
-        jdbc.update("UPDATE mv_cinemas SET audit_status = ?, audit_note = ?, audit_count = audit_count + 1 WHERE id = ?", status, reason, id);
-        return ApiResponse.ok("Audit updated");
-    }
-
     @PutMapping("/movies/{id}/audit")
     public ApiResponse<String> auditMovie(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         int status = body.containsKey("auditStatus") ? ((Number) body.get("auditStatus")).intValue() : 2;

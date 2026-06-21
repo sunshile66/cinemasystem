@@ -63,7 +63,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 List<String> permissions = jwtTokenProvider.getPermissions(token);
                 List<SimpleGrantedAuthority> authorities = (permissions != null ? permissions : Collections.<String>emptyList())
                         .stream()
-                        .map(p -> new SimpleGrantedAuthority("ROLE_" + p.toUpperCase()))
+                        .map(p -> new SimpleGrantedAuthority("ROLE_" + p))
                         .collect(Collectors.toList());
 
                 UsernamePasswordAuthenticationToken authentication =
