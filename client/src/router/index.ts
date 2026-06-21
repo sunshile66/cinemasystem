@@ -112,26 +112,38 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'dashboard',
         name: 'adminDashboard',
-        component: () => import('@/views/error/404.vue'),
+        component: () => import('@/views/admin/Dashboard.vue'),
         meta: { title: '管理仪表盘' }
       },
       {
         path: 'movies',
         name: 'adminMovies',
-        component: () => import('@/views/error/404.vue'),
+        component: () => import('@/views/admin/Movies.vue'),
         meta: { title: '电影管理' }
       },
       {
         path: 'cinemas',
         name: 'adminCinemas',
-        component: () => import('@/views/error/404.vue'),
+        component: () => import('@/views/admin/Cinemas.vue'),
         meta: { title: '影院管理' }
       },
       {
         path: 'users',
         name: 'adminUsers',
-        component: () => import('@/views/error/404.vue'),
+        component: () => import('@/views/admin/Users.vue'),
         meta: { title: '用户管理' }
+      },
+      {
+        path: 'orders',
+        name: 'adminOrders',
+        component: () => import('@/views/admin/Orders.vue'),
+        meta: { title: '订单管理' }
+      },
+      {
+        path: 'genres',
+        name: 'adminGenres',
+        component: () => import('@/views/admin/Genres.vue'),
+        meta: { title: '类型管理' }
       }
     ]
   },
@@ -144,20 +156,32 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'dashboard',
         name: 'cinemaAdminDashboard',
-        component: () => import('@/views/error/404.vue'),
+        component: () => import('@/views/cinema-admin/Dashboard.vue'),
         meta: { title: '影院仪表盘' }
       },
       {
-        path: 'showtimes',
-        name: 'cinemaAdminShowtimes',
-        component: () => import('@/views/error/404.vue'),
-        meta: { title: '场次管理' }
+        path: 'screenings',
+        name: 'cinemaAdminScreenings',
+        component: () => import('@/views/cinema-admin/Screenings.vue'),
+        meta: { title: '排片管理' }
       },
       {
         path: 'halls',
         name: 'cinemaAdminHalls',
-        component: () => import('@/views/error/404.vue'),
+        component: () => import('@/views/cinema-admin/Halls.vue'),
         meta: { title: '影厅管理' }
+      },
+      {
+        path: 'halls/:id/seats',
+        name: 'cinemaAdminSeats',
+        component: () => import('@/views/cinema-admin/Seats.vue'),
+        meta: { title: '座位管理' }
+      },
+      {
+        path: 'verify',
+        name: 'cinemaAdminVerify',
+        component: () => import('@/views/cinema-admin/Verify.vue'),
+        meta: { title: '验票' }
       }
     ]
   },
