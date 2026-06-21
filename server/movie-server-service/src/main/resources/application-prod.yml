@@ -1,19 +1,51 @@
 # ============================================================
 # CineVault Movie Management System - Production Configuration
 # ============================================================
+# All sensitive values are injected via environment variables.
+# Copy deploy/env.example to deploy/.env and fill in values,
+# then load them before starting the application:
+#   set -a && source deploy/.env && set +a
+#   java -jar -Dspring.profiles.active=prod app.jar
+# ============================================================
 
 server:
   port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: /
+  # Graceful shutdown
+  shutdown: graceful
+  tomcat:
+    max-connections: 10000
+    threads:
+      max: 200
+      min-spare: 20
+    accept-count: 200
+    connection-timeout: 30000
 
 spring:
-  # ---- DataSource ----
+  application:
+    name: movie-server
+
+  profiles:
+    active: prod
+
+  # ---- DataSource (MySQL 8.0) ----
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/cinevault?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=Asia/Shanghai}
-    username: ${DB_USERNAME:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:cinevault}?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=false
+    username: ${DB_USER:root}
     password: ${DB_PASSWORD:}
     hikari:
+      pool-name: CineVaultHikariPool
       minimum-idle: 10
       maximum-pool-size: 50
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      connection-timeout: 30000
+      leak-detection-threshold: 60000
+      # Connection validation
+      connection-test-query: SELECT 1
+      validation-timeout: 5000
 
   # ---- Redis ----
   data:
@@ -21,43 +53,111 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+      database: 0
+      timeout: 5000ms
       lettuce:
         pool:
           max-active: 32
           max-idle: 16
           min-idle: 8
+          max-wait: 3000ms
+        shutdown-timeout: 200ms
 
   # ---- RabbitMQ ----
   rabbitmq:
-    host: ${RABBITMQ_HOST:localhost}
-    port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USERNAME:guest}
-    password: ${RABBITMQ_PASSWORD:guest}
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:guest}
+    password: ${RABBIT_PASS:guest}
+    virtual-host: /
+    # Publisher confirms for reliability
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
     listener:
       simple:
+        acknowledge-mode: manual
+        prefetch: 10
+        concurrency: 5
+        max-concurrency: 20
         retry:
           enabled: true
           initial-interval: 5000ms
           max-attempts: 5
           multiplier: 2
 
+  # ---- Jackson ----
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+  # ---- File Upload ----
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 200MB
+
 # ---- MyBatis Plus ----
 mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.cinevault.modules.**.entity
+  global-config:
+    db-config:
+      id-type: assign_id
+      logic-delete-field: deletedAt
+      logic-not-delete-value: "null"
+      logic-delete-value: "now()"
   configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+    # Disable SQL logging in production
     log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
 
 # ---- JWT ----
 jwt:
   secret: ${JWT_SECRET:}
-  access-expiration: ${JWT_ACCESS_EXPIRATION:900000}
-  refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000}
+  access-expiration: ${JWT_ACCESS_EXPIRATION:900000}       # 15 minutes
+  refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000}  # 7 days
 
-# ---- SpringDoc ----
+# ---- DeepSeek AI (optional) ----
+deepseek:
+  api-key: ${DEEPSEEK_API_KEY:}
+  base-url: https://api.deepseek.com
+  model: deepseek-chat
+
+# ---- SpringDoc OpenAPI ----
+# Disabled in production for security
 springdoc:
   api-docs:
     enabled: false
+    path: /v3/api-docs
   swagger-ui:
     enabled: false
+  packages-to-scan: com.cinevault.modules
+
+# ---- Actuator Health Checks ----
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  health:
+    db:
+      enabled: true
+    redis:
+      enabled: true
+    rabbit:
+      enabled: true
 
 # ---- Logging ----
 logging:
@@ -65,9 +165,15 @@ logging:
     root: WARN
     com.cinevault: INFO
     org.springframework.security: WARN
+    org.springframework.web: WARN
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
   file:
     name: ${LOG_PATH:logs}/movie-server.log
     max-size: 100MB
     max-history: 30
+  logback:
+    rollingpolicy:
+      max-file-size: 100MB
+      max-history: 30
+      total-size-cap: 3GB
