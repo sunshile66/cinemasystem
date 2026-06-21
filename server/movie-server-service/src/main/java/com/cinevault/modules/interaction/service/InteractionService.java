@@ -20,11 +20,12 @@ public class InteractionService {
 
     @Transactional
     public UserAction addAction(Long userId, ActionSaveDTO dto) {
+        Integer actionTypeInt = dto.getActionTypeInt();
         Long count = userActionMapper.selectCount(
                 new LambdaQueryWrapper<UserAction>()
                         .eq(UserAction::getUserId, userId)
                         .eq(UserAction::getMovieId, dto.getMovieId())
-                        .eq(UserAction::getActionType, dto.getActionType()));
+                        .eq(UserAction::getActionType, actionTypeInt));
 
         if (count > 0) {
             throw BusinessException.badRequest("Action already exists for this movie");
@@ -33,7 +34,7 @@ public class InteractionService {
         UserAction action = new UserAction();
         action.setUserId(userId);
         action.setMovieId(dto.getMovieId());
-        action.setActionType(dto.getActionType());
+        action.setActionType(actionTypeInt);
 
         userActionMapper.insert(action);
         log.info("Action added: userId={}, movieId={}, type={}", userId, dto.getMovieId(), dto.getActionType());
@@ -52,6 +53,15 @@ public class InteractionService {
 
         userActionMapper.deleteById(actionId);
         log.info("Action removed: id={}, userId={}", actionId, userId);
+    }
+
+    public java.util.List<UserAction> getUserActions(Long userId, String targetType, Long targetId, String actionType) {
+        var wrapper = new LambdaQueryWrapper<UserAction>().eq(UserAction::getUserId, userId);
+        if (targetId != null) wrapper.eq(UserAction::getMovieId, targetId);
+        if (actionType != null) {
+            try { wrapper.eq(UserAction::getActionType, Integer.parseInt(actionType)); } catch (NumberFormatException ignored) {}
+        }
+        return userActionMapper.selectList(wrapper);
     }
 
     public MovieStatsVO getMovieStats(Long movieId) {

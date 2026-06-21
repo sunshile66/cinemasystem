@@ -23,6 +23,16 @@ public class InteractionController {
         return ApiResponse.ok("Action added successfully", action);
     }
 
+    @GetMapping("/user/actions")
+    public ApiResponse<?> getUserActions(
+            @RequestParam(required = false) String targetType,
+            @RequestParam(required = false) Long targetId,
+            @RequestParam(required = false) String actionType) {
+        Long userId = SecurityUtils.getCurrentUserId();
+        var actions = interactionService.getUserActions(userId, targetType, targetId, actionType);
+        return ApiResponse.ok(actions);
+    }
+
     @DeleteMapping("/user/actions/{id}")
     public ApiResponse<Void> removeAction(@PathVariable Long id) {
         Long userId = SecurityUtils.getCurrentUserId();
