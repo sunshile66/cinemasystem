@@ -65,7 +65,8 @@ public class DatabaseInitializer implements CommandLineRunner {
         // Load all massive seed files in order
         String[] massiveFiles = {
             "seed-massive.sql", "seed-massive-cast.sql", "seed-massive-extra.sql",
-            "seed-massive-final.sql", "seed-massive-halls.sql", "seed-massive-screenings.sql"
+            "seed-massive-final.sql", "seed-massive-halls.sql", "seed-massive-screenings.sql",
+            "seed-ai.sql"
         };
         for (String file : massiveFiles) {
             try {

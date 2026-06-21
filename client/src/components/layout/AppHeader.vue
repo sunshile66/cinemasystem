@@ -27,6 +27,10 @@
           <el-icon><Location /></el-icon>
           <span>影院</span>
         </el-menu-item>
+        <el-menu-item index="/ai">
+          <el-icon><ChatDotRound /></el-icon>
+          <span>AI 推荐</span>
+        </el-menu-item>
         <el-menu-item index="/movies?status=now-showing">
           <el-icon><TrendCharts /></el-icon>
           <span>热映</span>
@@ -152,7 +156,8 @@ import {
   Tickets,
   Setting,
   OfficeBuilding,
-  SwitchButton
+  SwitchButton,
+  ChatDotRound
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useAppStore } from '@/stores/app'
@@ -173,6 +178,7 @@ const activeMenu = computed(() => {
   const path = route.path
   if (path.startsWith('/movies')) return '/movies'
   if (path.startsWith('/cinemas')) return '/cinemas'
+  if (path.startsWith('/ai')) return '/ai'
   if (path === '/') return '/'
   return ''
 })

@@ -96,6 +96,12 @@ jwt:
   access-expiration: 900000      # 15 minutes (ms)
   refresh-expiration: 604800000   # 7 days (ms)
 
+# ---- DeepSeek AI ----
+deepseek:
+  api-key: ${DEEPSEEK_API_KEY:sk-placeholder}
+  base-url: https://api.deepseek.com
+  model: deepseek-chat
+
 # ---- SpringDoc OpenAPI ----
 springdoc:
   api-docs:

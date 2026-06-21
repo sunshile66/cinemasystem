@@ -43,6 +43,13 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/auth/Register.vue'),
     meta: { title: '注册' }
   },
+  // AI Chat
+  {
+    path: '/ai',
+    name: 'aiChat',
+    component: () => import('@/views/ai/Chat.vue'),
+    meta: { title: 'AI 推荐' }
+  },
   // Booking routes
   {
     path: '/booking/:screeningId',
